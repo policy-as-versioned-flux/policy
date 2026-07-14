@@ -29,7 +29,8 @@ spec:
       matchLabels:
         mycompany.com/policy-version: 0.0.0-unset
   validations:
+    # Widened at v2.1.1 (patch -- passing set only grows): added 'legal'.
     - expression: >-
         !has(object.metadata.labels) || !('department' in object.metadata.labels) ||
-        object.metadata.labels['department'] in ['platform', 'finance', 'security', 'engineering']
-      message: "The 'department' label, if set, must be one of: platform, finance, security, engineering."
+        object.metadata.labels['department'] in ['platform', 'finance', 'security', 'engineering', 'legal']
+      message: "The 'department' label, if set, must be one of: platform, finance, security, engineering, legal."

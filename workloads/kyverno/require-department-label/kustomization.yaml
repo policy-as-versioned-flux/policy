@@ -7,15 +7,14 @@ resources:
   - policy.yaml
 
 # ponytail: kustomize can't derive nameSuffix from another field (no
-# replacements target for it), so this is a second, hand-synced "1.0.0"
-# literal -- bump it together with the labels value below. Upgrade path if
-# this drifts in practice: a per-version kustomize component, or a tiny
+# replacements target for it), so this is a second, hand-synced version literal -- bump it together with the labels
+# value below. Upgrade path if this drifts in practice: a per-version kustomize component, or a tiny
 # `kustomize edit set nameSuffix "-$VERSION"` step in the release process.
-nameSuffix: -2.0.0
+nameSuffix: -2.1.1
 
 labels:
   - pairs:
-      mycompany.com/policy-version: "2.0.0"
+      mycompany.com/policy-version: "2.1.1"
     includeSelectors: false
 
 replacements:

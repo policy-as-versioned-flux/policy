@@ -14,17 +14,37 @@ tests/<policy-name>/                kyverno test fixtures (pass/fail/skip =
                                     worked examples — the "testable" -able)
 ```
 
-Two worked examples, one per enforcement tier (CONTEXT.md, lane-keeping vs
-gate):
+Three worked examples (CONTEXT.md, lane-keeping vs gate):
 
-- `require-department-label` — `validationActions: Audit`, the lane-keeper.
-- `require-known-department-label` — `validationActions: Deny`, the gate.
+- `require-department-label` — `validationActions: Audit` at launch (v1.0.x),
+  promoted to `Deny` at v2.0.0 (an Audit→Deny promotion — CONTEXT's
+  semver-major example).
+- `require-known-department-label` — `validationActions: Deny` from launch,
+  the gate. Its known-department set widened at v2.1.1 (a patch).
+- `require-owner-annotation` — `validationActions: Audit`, new at v2.1.1 (a
+  minor addition).
 
-Run `./verify.sh` to check out both policies end-to-end (`kyverno test`
-fixtures + kustomize version substitution) — no cluster needed. Run
-`./verify-live.sh` against a live cluster (`fleet/up.sh`) to see the
-enforcement-action difference for real: the Audit policy reports a failure
-but admits the pod, the Deny policy refuses admission outright.
+Run `./verify.sh` to check out every policy currently in the tree
+end-to-end (`kyverno test` fixtures + kustomize version substitution, and
+that every policy in the release agrees on one version) — no cluster
+needed. Run `./verify-live.sh` against a live cluster (`fleet/up.sh`) to
+see the enforcement-action difference for real: the Audit policy reports a
+failure but admits the pod, the Deny policy refuses admission outright.
+
+## Releases
+
+| Tag | Bump | What changed |
+|---|---|---|
+| `v1.0.1` | — | `require-department-label` (Audit) + `require-known-department-label` (Deny) launch. (`v1.0.0` exists but its own release run failed — see its CI log — content is identical to `v1.0.1`.) |
+| `v2.0.1` | major | `require-department-label` promoted Audit → Deny. (`v2.0.0` exists but was accidentally SSH-signed, not gitsign-signed — content is identical to `v2.0.1`.) |
+| `v2.1.1` | minor + patch | new `require-owner-annotation` (Audit); `require-known-department-label`'s known-department set widened (`+legal`). |
+
+Two tags per "real" release exist for `1.0` and `2.0` because of bootstrap
+mistakes (a CI bug, then a signing-config regression) on a repo with no
+external consumers yet at the time — each is left in place, not deleted,
+because the tag-immutability ruleset (below) means fixing forward is the
+only option once *anyone* might depend on a tag, so the pattern is
+established honestly from the start rather than special-cased later.
 
 ## Releasing
 

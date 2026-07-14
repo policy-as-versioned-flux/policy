@@ -1,0 +1,32 @@
+apiVersion: cli.kyverno.io/v1alpha1
+kind: Test
+metadata:
+  name: require-owner-annotation
+policies:
+  - ../../workloads/kyverno/require-owner-annotation/policy.yaml
+resources:
+  - pod-pass.yaml
+  - pod-fail.yaml
+  - pod-unversioned.yaml
+results:
+  # owner annotation present and non-empty -> Audit pass
+  - isValidatingPolicy: true
+    kind: Pod
+    policy: require-owner-annotation
+    resources:
+      - pod-pass
+    result: pass
+  # owner annotation missing -> Audit fail
+  - isValidatingPolicy: true
+    kind: Pod
+    policy: require-owner-annotation
+    resources:
+      - pod-fail
+    result: fail
+  # no policy-version label at all -> objectSelector doesn't match -> skip
+  - isValidatingPolicy: true
+    kind: Pod
+    policy: require-owner-annotation
+    resources:
+      - pod-unversioned
+    result: skip

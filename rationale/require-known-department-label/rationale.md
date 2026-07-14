@@ -31,4 +31,7 @@ in `Audit` so the majority of the estate can adopt it gradually).
 department, or to demote back to `Audit`) -- not an out-of-band exemption
 request.
 
+**v2.1.1:** added `legal` to the known set (a patch -- the passing set only
+grows, nothing previously compliant can newly fail).
+
 Dated: 2026-07-14. Reviewed: 2026-07-14.
