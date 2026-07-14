@@ -10,9 +10,10 @@ metadata:
       annotation (a contact, not necessarily a person) so there's someone to
       page when the department-level attribution isn't enough. See
       ../../rationale/require-owner-annotation/rationale.md for the "why".
-      This version's nameSuffix and policy-version selector value are
-      substituted by kustomize (see kustomization.yaml) — this base file is
-      the version-agnostic source.
+      Version self-scoping is a matchCondition CEL expression (see the
+      ponytail comment below for why, not a kustomize substitution) --
+      nameSuffix and the cosmetic version label are still
+      kustomize-substituted (see kustomization.yaml).
 spec:
   # Lane-keeping, not a gate: nudge + PolicyReport, never blocks admission
   # (ADR-0003). A brand new Audit policy is a minor bump by construction --
@@ -26,11 +27,19 @@ spec:
         apiVersions: ["v1"]
         operations: ["CREATE", "UPDATE"]
         resources: ["pods"]
-    # Version self-scoping (PRD §6.4): only workloads opted in to this exact policy
-    # version are matched. Value is substituted per-version by kustomize.
-    objectSelector:
-      matchLabels:
-        mycompany.com/policy-version: 0.0.0-unset
+  # ponytail: see require-department-label/policy.yaml for the full story --
+  # matchConstraints.objectSelector is flattened across ALL installed
+  # ValidatingPolicies into one shared Kubernetes webhook (last-reconciled
+  # wins), breaking multi-version coexistence; matchConditions is evaluated
+  # per-policy inside Kyverno instead. Can't be a kustomize substitution
+  # target (replacements swaps a whole field, not a substring inside a CEL
+  # string), so it's hand-synced like nameSuffix -- bump both together.
+  matchConditions:
+    - name: version-scope
+      expression: >-
+        has(object.metadata.labels) &&
+        'mycompany.com/policy-version' in object.metadata.labels &&
+        object.metadata.labels['mycompany.com/policy-version'] == '2.1.1'
   validations:
     - expression: "has(object.metadata.annotations) && 'owner' in object.metadata.annotations && object.metadata.annotations['owner'] != ''"
       message: "Pods must carry a non-empty 'owner' annotation."

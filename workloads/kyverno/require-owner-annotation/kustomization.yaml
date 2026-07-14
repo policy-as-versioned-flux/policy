@@ -1,27 +1,20 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 
-# The label value below drives the version self-selector on the policy itself
-# (via replacements), per the coexistence pattern in PRD §6.4.
 resources:
   - policy.yaml
 
-# ponytail: kustomize can't derive nameSuffix from another field (no
-# replacements target for it), so this is a second, hand-synced "2.1.1"
-# literal -- bump it together with the labels value below.
+# ponytail: three hand-synced version literals now, bump together at each
+# release: this nameSuffix, the label pair below (cosmetic -- lets you
+# `kubectl get validatingpolicy -l mycompany.com/policy-version=X`, not
+# enforcement-relevant), and policy.yaml's matchConditions expression (the
+# actual enforcement-relevant one -- see the ponytail comment there for why
+# it can't be a kustomize replacements target). Upgrade path if this drifts
+# in practice: a per-version kustomize component, or a tiny release-process
+# script that sed's all three.
 nameSuffix: -2.1.1
 
 labels:
   - pairs:
       mycompany.com/policy-version: "2.1.1"
     includeSelectors: false
-
-replacements:
-  - source:
-      kind: ValidatingPolicy
-      fieldPath: metadata.labels.[mycompany.com/policy-version]
-    targets:
-      - select:
-          kind: ValidatingPolicy
-        fieldPaths:
-          - spec.matchConstraints.objectSelector.matchLabels.[mycompany.com/policy-version]

@@ -4,73 +4,61 @@
 # since it evaluates the CEL rule, not the admission webhook. Requires a live
 # cluster with Kyverno (fleet/up.sh); applies+removes the policies directly
 # with kubectl, bypassing GitOps (Flux wiring lands in a later issue).
+#
+# Loops over every policy currently in the tree and checks it by its own
+# validationActions, rather than assuming which named policy plays which
+# role: require-department-label was Audit at launch and is Deny from
+# v2.0.0 (issue 07's Audit -> Deny promotion), so a script that hardcoded
+# "require-department-label = the Audit example" broke the moment that
+# promotion shipped (found running this against v2.1.1's content).
 set -euo pipefail
 cd "$(dirname "$0")"
 
 cleanup() {
-  kubectl delete pod live-audit-fail live-gate-fail --ignore-not-found >/dev/null
-  kubectl delete -k workloads/kyverno/require-known-department-label --ignore-not-found >/dev/null
-  kubectl delete -k workloads/kyverno/require-department-label --ignore-not-found >/dev/null
+  kubectl delete pod -l verify-live=policy-as-versioned-flux --ignore-not-found >/dev/null
 }
 trap cleanup EXIT
 
-echo "== apply both policies =="
-audit_policy=$(kubectl apply -k workloads/kyverno/require-department-label -o name)
-gate_policy=$(kubectl apply -k workloads/kyverno/require-known-department-label -o name)
-# ValidatingPolicy has no `Ready`-typed condition (unlike FluxInstance/HelmRelease
-# elsewhere in this repo) -- .status.conditionStatus.ready is the field Kyverno
-# actually exposes, still via native `kubectl wait`, not a hand-rolled poll loop.
-kubectl wait --for=jsonpath='{.status.conditionStatus.ready}'=true \
-  "$audit_policy" "$gate_policy" --timeout=60s >/dev/null
+for dir in workloads/kyverno/*/; do
+  name=$(basename "$dir")
+  echo "== apply $name =="
+  policy=$(kubectl apply -k "$dir" -o name)
+  # ValidatingPolicy has no `Ready`-typed condition (unlike FluxInstance/HelmRelease
+  # elsewhere in this repo) -- .status.conditionStatus.ready is the field Kyverno
+  # actually exposes, still via native `kubectl wait`, not a hand-rolled poll loop.
+  kubectl wait --for=jsonpath='{.status.conditionStatus.ready}'=true "$policy" --timeout=60s >/dev/null
 
-echo "== Audit lane-keeper: a non-compliant pod is admitted =="
-kubectl apply -f - >/dev/null <<'EOF'
-apiVersion: v1
-kind: Pod
-metadata:
-  name: live-audit-fail
-  labels:
-    mycompany.com/policy-version: "1.0.0"
-spec:
-  containers:
-    - name: app
-      image: nginx:latest
-EOF
-kubectl get pod live-audit-fail >/dev/null || { echo "FAIL: Audit policy blocked admission (should only report)"; exit 1; }
-echo "OK: pod admitted despite missing 'department' label"
+  out=$(kustomize build "$dir")
+  full_name=$(yq '.metadata.name' <<<"$out")
+  action=$(yq '.spec.validationActions[0]' <<<"$out")
+  version=$(yq '.metadata.labels."mycompany.com/policy-version"' <<<"$out")
 
-echo "== ...and the admission is reported as a failure, not silently dropped =="
-# The PolicyReport write-back is async (it lands on the next background scan,
-# not synchronously with the API response, and can take tens of seconds);
-# poll for it -- not a substitute for kubectl wait, there's no condition to
-# wait on, only a report that doesn't exist yet. Resource identity is on the
-# report's `.scope`, not `.results[].resources` -- Kyverno >=1.18's per-result
-# shape has no resources field (see spikes/c2p-validatingpolicy-oscal, which
-# normalizes the same gap for C2P).
-reported=false
-for _ in $(seq 1 60); do
-  fails=$(kubectl get polr -A -o json | jq '[.items[] | select(.scope.name=="live-audit-fail") | .results[]? | select(.policy=="require-department-label-1.0.0" and .result=="fail")] | length')
-  [ "$fails" -ge 1 ] && { reported=true; break; }
-  sleep 1
+  fail_fixture=$(yq '.metadata.name = "live-fail-'"$name"'" | .metadata.labels += {"verify-live": "policy-as-versioned-flux"}' "tests/$name/pod-fail.yaml")
+
+  if [ "$action" = "Deny" ]; then
+    echo "== $name (Deny gate, v$version): its own failing fixture is refused =="
+    if kubectl apply -f - >/dev/null 2>&1 <<<"$fail_fixture"; then
+      echo "FAIL: $full_name (Deny) admitted its own failing fixture"; exit 1
+    fi
+    echo "OK: refused"
+  else
+    echo "== $name (Audit lane-keeper, v$version): its own failing fixture admits but is reported =="
+    kubectl apply -f - >/dev/null <<<"$fail_fixture"
+    kubectl get "pod/live-fail-$name" >/dev/null || { echo "FAIL: $full_name (Audit) blocked admission"; exit 1; }
+    reported=false
+    # PolicyReport write-back is async (background scan, not synchronous with
+    # the API response, can take tens of seconds) -- poll for it, not a
+    # substitute for kubectl wait, there's no condition to wait on, only a
+    # report that doesn't exist yet.
+    for _ in $(seq 1 60); do
+      fails=$(kubectl get polr -A -o json | jq --arg policy "$full_name" --arg pod "live-fail-$name" \
+        '[.items[] | select(.scope.name==$pod) | .results[]? | select(.policy==$policy and .result=="fail")] | length')
+      [ "$fails" -ge 1 ] && { reported=true; break; }
+      sleep 1
+    done
+    $reported || { echo "FAIL: no PolicyReport fail entry for live-fail-$name"; exit 1; }
+    echo "OK: admitted and reported"
+    kubectl delete "pod/live-fail-$name" --ignore-not-found >/dev/null
+  fi
+  kubectl delete -k "$dir" --ignore-not-found >/dev/null
 done
-$reported || { echo "FAIL: no PolicyReport fail entry for the admitted non-compliant pod"; exit 1; }
-echo "OK: PolicyReport records the failure"
-
-echo "== Deny gate: a non-compliant pod is refused =="
-if kubectl apply -f - >/dev/null 2>&1 <<'EOF'
-apiVersion: v1
-kind: Pod
-metadata:
-  name: live-gate-fail
-  labels:
-    mycompany.com/policy-version: "1.0.0"
-    department: not-a-real-department
-spec:
-  containers:
-    - name: app
-      image: nginx:latest
-EOF
-then
-  echo "FAIL: Deny gate admitted a pod with an unknown department"; exit 1
-fi
-echo "OK: admission refused by the Deny gate"
