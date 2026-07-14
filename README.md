@@ -25,3 +25,11 @@ fixtures + kustomize version substitution) — no cluster needed. Run
 `./verify-live.sh` against a live cluster (`fleet/up.sh`) to see the
 enforcement-action difference for real: the Audit policy reports a failure
 but admits the pod, the Deny policy refuses admission outright.
+
+## Releasing
+
+`.github/workflows/release.yml` runs on every `v*.*.*` tag push — see
+ADR-0001 in the hub repo. Release tags are additionally protected by a
+[repository ruleset](https://github.com/policy-as-versioned-flux/policy/rules)
+blocking deletion and force-updates on `refs/tags/v*` (immutability, defence
+in depth alongside the commit pin).
