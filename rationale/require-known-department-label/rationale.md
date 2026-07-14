@@ -23,6 +23,10 @@ end-to-end (kustomize + CEL + version self-selector), not a claim that
 department labelling is catastrophic. A production estate should reserve
 `Deny` for the categories CONTEXT actually names.
 
+**Ethos:** a gate earns its lock by being honest about what it's for. This one says out loud that
+it's a demonstrator, not a genuine catastrophic-risk control -- disagreement with that framing is
+exactly what the "raise a PR" line below is for, not something to paper over at review time.
+
 **Scope:** only denies a *present but unrecognised* value -- it does not
 require the label to exist (that is the lane-keeper's job, deliberately left
 in `Audit` so the majority of the estate can adopt it gradually).

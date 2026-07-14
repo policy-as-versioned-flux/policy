@@ -3,6 +3,8 @@ kind: ValidatingPolicy
 metadata:
   name: require-s3-bucket-encryption
   annotations:
+    mycompany.com/created: "2026-07-14"
+    mycompany.com/last-reviewed: "2026-07-14"
     policies.kyverno.io/title: Require S3 bucket server-side encryption
     policies.kyverno.io/subject: BucketServerSideEncryptionConfiguration
     policies.kyverno.io/description: >-

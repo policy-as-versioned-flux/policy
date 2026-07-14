@@ -6,6 +6,11 @@ included in a decommission sweep.
 
 **Intent:** consistency-enforcing, not security-enforcing.
 
+**Ethos:** attribution, not blame — the point is to make cost/ownership visible so problems get
+fixed, not to punish a team for an unlabelled Pod. "Purposeless policy is potentially practically
+pointless policy" (the thesis) is the bar this policy has to clear, restated every time it's
+reviewed, not just at launch.
+
 **v1.0.x — Audit, not Deny:** launched as lane-keeping so the estate could
 adopt the label gradually via the versioned dependency, never blocked at
 admission while adoption was low. An unlabelled workload was an operational

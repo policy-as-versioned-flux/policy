@@ -19,6 +19,9 @@ rationale — this needs an adoption window before any gate is defensible.
 (a name, an email, a Slack handle) — labels have stricter value syntax and
 are meant for values you select/query on, not contact strings.
 
+**Ethos:** a policy that pages a human should make it trivial to find that human. This exists so
+an incident responder never has to go spelunking through a department roster at 2am.
+
 **Disagreement:** raise a pull request against this policy — not an
 out-of-band exemption request.
 

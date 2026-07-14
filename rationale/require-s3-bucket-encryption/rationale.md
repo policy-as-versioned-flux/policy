@@ -27,6 +27,9 @@ provider-family (`s3.aws.m.upbound.io`), where encryption is its own resource
 (the control, the "why") is harvested; the policy body and target CRD are rebuilt for what's
 actually current (ADR-0004: "take as data, build the CEL body").
 
+**Ethos:** default-safe. Storage should be encrypted unless someone made a deliberate, reviewed
+decision that it shouldn't be -- the gate exists so that decision can never be silent.
+
 **Disagreement:** raise a pull request against this policy -- not an out-of-band exemption
 request.
 

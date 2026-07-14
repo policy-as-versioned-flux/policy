@@ -69,3 +69,11 @@ ADR-0001 in the hub repo. Release tags are additionally protected by a
 [repository ruleset](https://github.com/policy-as-versioned-flux/policy/rules)
 blocking deletion and force-updates on `refs/tags/v*` (immutability, defence
 in depth alongside the commit pin).
+
+## Governance (issue 22)
+
+[`ADVISORY-METADATA.md`](ADVISORY-METADATA.md) — the `created`/`lastReviewed`/`rationale`/`risk`/
+`ethos` schema every policy carries, where each field lives, and why the engine structurally
+cannot read any of it (`./verify-determinism.sh` checks this). [`EDITORIAL-REVIEW.md`](EDITORIAL-REVIEW.md) —
+review, defence, and removal, each a reviewed PR, never time-triggered; `demo-removal/run.sh`
+proves removal is a real structural deletion, not an archive/deprecate flag.

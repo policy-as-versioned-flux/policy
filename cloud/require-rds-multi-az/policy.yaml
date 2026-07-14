@@ -3,6 +3,8 @@ kind: ValidatingPolicy
 metadata:
   name: require-rds-multi-az
   annotations:
+    mycompany.com/created: "2026-07-14"
+    mycompany.com/last-reviewed: "2026-07-14"
     policies.kyverno.io/title: Require RDS Multi-AZ
     policies.kyverno.io/subject: Instance
     policies.kyverno.io/description: >-

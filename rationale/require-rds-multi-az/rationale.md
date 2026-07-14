@@ -25,6 +25,10 @@ kind), field `spec.forProvider.multiAz` (flat boolean -- collie's own rule messa
 nested under a `multiAZ` object, which doesn't match either the old or current schema; corrected
 here, not reproduced). Only the *intent* is harvested, per ADR-0004.
 
+**Ethos:** proportionality. Not every database needs the same bar -- this stays a nudge precisely
+so it doesn't force a one-size-fits-all cost onto workloads that genuinely don't need it, while
+still making the gap visible to whoever's accountable for it.
+
 **Disagreement:** raise a pull request against this policy (e.g. to promote to Deny for
 production-tier databases specifically) -- not an out-of-band exemption request.
 
