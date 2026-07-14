@@ -82,9 +82,20 @@ jobs:
 
       - name: publish GitHub Release recording the resolved SHA
         run: |
+          set -euo pipefail
+          # The annotated tag's own message is the "what changed and why"
+          # (semver-by-verdict-impact) a release cutter wrote by hand -- carry
+          # it into the release notes, `gh release create --generate-notes`
+          # alone only produces a commit-list changelog, not this narrative.
+          {
+            git tag -l --format='%(contents)' "${GITHUB_REF_NAME}"
+            echo
+            echo "---"
+            echo "Verified gitsign signature (identity: ${EXPECTED_IDENTITY} via ${EXPECTED_ISSUER}). Resolved commit: ${RESOLVED_SHA}."
+          } > release-notes.md
           gh release create "${GITHUB_REF_NAME}" \
             --title "${GITHUB_REF_NAME}" \
             --generate-notes \
-            --notes "Verified gitsign signature (identity: ${EXPECTED_IDENTITY} via ${EXPECTED_ISSUER}). Resolved commit: ${RESOLVED_SHA}."
+            --notes-file release-notes.md
         env:
           GH_TOKEN: ${{ github.token }}
