@@ -60,6 +60,11 @@ jobs:
           GITSIGN_REKOR_MODE: offline
         run: |
           set -euo pipefail
+          # actions/checkout's second fetch (it resolves the trigger ref to a
+          # SHA for checkout) force-overwrites the local refs/tags/<name> to
+          # point straight at the commit, flattening the annotated tag object
+          # gitsign needs. Re-fetch the real tag ref before verifying it.
+          git fetch origin "+refs/tags/${GITHUB_REF_NAME}:refs/tags/${GITHUB_REF_NAME}" --force
           gitsign verify-tag "${GITHUB_REF_NAME}" \
             --certificate-identity="${EXPECTED_IDENTITY}" \
             --certificate-oidc-issuer="${EXPECTED_ISSUER}"
