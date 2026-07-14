@@ -15,13 +15,14 @@ set -euo pipefail
 cd "$(dirname "$0")"
 
 versions=()
-for dir in workloads/kyverno/*/; do
+for dir in workloads/kyverno/*/ cloud/*/; do
   name=$(basename "$dir")
+  base=$(dirname "$dir")
   echo "== kyverno test: $name =="
   kyverno test "tests/$name"
 
   echo "== kustomize build: nameSuffix + cosmetic label + matchConditions agree ($name) =="
-  out=$(kustomize build "workloads/kyverno/$name")
+  out=$(kustomize build "$base/$name")
   got_name=$(yq '.metadata.name' <<<"$out")
   label=$(yq '.metadata.labels."mycompany.com/policy-version"' <<<"$out")
   match_expr=$(yq '.spec.matchConditions[0].expression' <<<"$out")

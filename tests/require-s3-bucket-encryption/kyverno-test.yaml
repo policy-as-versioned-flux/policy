@@ -1,0 +1,32 @@
+apiVersion: cli.kyverno.io/v1alpha1
+kind: Test
+metadata:
+  name: require-s3-bucket-encryption
+policies:
+  - ../../cloud/require-s3-bucket-encryption/policy.yaml
+resources:
+  - bucket-pass.yaml
+  - bucket-fail.yaml
+  - bucket-unversioned.yaml
+results:
+  # sseAlgorithm set -> Deny gate pass
+  - isValidatingPolicy: true
+    kind: BucketServerSideEncryptionConfiguration
+    policy: require-s3-bucket-encryption
+    resources:
+      - bucket-pass
+    result: pass
+  # no rule at all -> Deny gate fail
+  - isValidatingPolicy: true
+    kind: BucketServerSideEncryptionConfiguration
+    policy: require-s3-bucket-encryption
+    resources:
+      - bucket-fail
+    result: fail
+  # no policy-version label at all -> objectSelector doesn't match -> skip
+  - isValidatingPolicy: true
+    kind: BucketServerSideEncryptionConfiguration
+    policy: require-s3-bucket-encryption
+    resources:
+      - bucket-unversioned
+    result: skip

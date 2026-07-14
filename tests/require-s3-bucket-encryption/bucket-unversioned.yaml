@@ -1,0 +1,12 @@
+apiVersion: s3.aws.m.upbound.io/v1beta1
+kind: BucketServerSideEncryptionConfiguration
+metadata:
+  name: bucket-unversioned
+  namespace: default
+spec:
+  forProvider:
+    region: us-west-1
+    bucketSelector:
+      matchLabels:
+        testing.upbound.io/example-name: mybucket
+    rule: []

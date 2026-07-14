@@ -3,7 +3,7 @@ kind: Pod
 metadata:
   name: pod-pass
   labels:
-    mycompany.com/policy-version: "2.1.1"
+    mycompany.com/policy-version: "2.2.0"
     department: platform
 spec:
   containers:

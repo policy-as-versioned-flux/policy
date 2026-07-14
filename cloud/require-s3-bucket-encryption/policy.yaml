@@ -1,0 +1,46 @@
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: require-s3-bucket-encryption
+  annotations:
+    policies.kyverno.io/title: Require S3 bucket server-side encryption
+    policies.kyverno.io/subject: BucketServerSideEncryptionConfiguration
+    policies.kyverno.io/description: >-
+      Gate (Deny), cloud plane: every Crossplane S3
+      BucketServerSideEncryptionConfiguration must set an encryption
+      algorithm (AES256 or aws:kms) on its rule. Harvested from collie's
+      s3-bucket-server-side-encryption-enabled (Apache-2.0) -- see
+      ../../rationale/require-s3-bucket-encryption/rationale.md for the "why"
+      and its NIST 800-53r5 control mapping. Same coexistence pattern as the
+      workload plane (nameSuffix + version self-selector via matchConditions,
+      not matchConstraints.objectSelector -- see require-department-label's
+      policy.yaml for why); nothing cloud-special in the versioning.
+spec:
+  # Encryption-at-rest is security-enforcing, not a nudge: gate, not
+  # lane-keeping (ADR-0003, same tier as the workload plane's
+  # require-known-department-label).
+  validationActions:
+    - Deny
+  matchConstraints:
+    resourceRules:
+      - apiGroups: ["s3.aws.m.upbound.io"]
+        apiVersions: ["v1beta1"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["bucketserversideencryptionconfigurations"]
+  # See require-department-label/policy.yaml for the full story on why this
+  # is matchConditions, not matchConstraints.objectSelector, and why it's a
+  # hand-synced literal alongside nameSuffix.
+  matchConditions:
+    - name: version-scope
+      expression: >-
+        has(object.metadata.labels) &&
+        'mycompany.com/policy-version' in object.metadata.labels &&
+        object.metadata.labels['mycompany.com/policy-version'] == '2.2.0'
+  validations:
+    - expression: >-
+        has(object.spec.forProvider) && has(object.spec.forProvider.rule) &&
+        object.spec.forProvider.rule.exists(r,
+          has(r.applyServerSideEncryptionByDefault) &&
+          has(r.applyServerSideEncryptionByDefault.sseAlgorithm) &&
+          r.applyServerSideEncryptionByDefault.sseAlgorithm != '')
+      message: "spec.forProvider.rule[].applyServerSideEncryptionByDefault.sseAlgorithm must be set (AES256 or aws:kms)."

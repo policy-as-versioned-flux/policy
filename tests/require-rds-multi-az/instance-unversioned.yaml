@@ -1,0 +1,12 @@
+apiVersion: rds.aws.m.upbound.io/v1beta1
+kind: Instance
+metadata:
+  name: instance-unversioned
+  namespace: default
+spec:
+  forProvider:
+    region: us-west-1
+    engine: postgres
+    instanceClass: db.t3.micro
+    allocatedStorage: 20
+    multiAz: false

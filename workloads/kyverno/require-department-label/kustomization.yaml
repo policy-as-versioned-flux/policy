@@ -12,9 +12,9 @@ resources:
 # it can't be a kustomize replacements target). Upgrade path if this drifts
 # in practice: a per-version kustomize component, or a tiny release-process
 # script that sed's all three.
-nameSuffix: -2.1.1
+nameSuffix: -2.2.0
 
 labels:
   - pairs:
-      mycompany.com/policy-version: "2.1.1"
+      mycompany.com/policy-version: "2.2.0"
     includeSelectors: false

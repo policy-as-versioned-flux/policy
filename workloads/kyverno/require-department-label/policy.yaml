@@ -46,7 +46,7 @@ spec:
       expression: >-
         has(object.metadata.labels) &&
         'mycompany.com/policy-version' in object.metadata.labels &&
-        object.metadata.labels['mycompany.com/policy-version'] == '2.1.1'
+        object.metadata.labels['mycompany.com/policy-version'] == '2.2.0'
   validations:
     - expression: "has(object.metadata.labels) && 'department' in object.metadata.labels"
       message: "Pods must carry a 'department' label for cost and ownership attribution."

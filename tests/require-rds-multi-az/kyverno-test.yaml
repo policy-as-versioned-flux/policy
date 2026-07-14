@@ -1,0 +1,32 @@
+apiVersion: cli.kyverno.io/v1alpha1
+kind: Test
+metadata:
+  name: require-rds-multi-az
+policies:
+  - ../../cloud/require-rds-multi-az/policy.yaml
+resources:
+  - instance-pass.yaml
+  - instance-fail.yaml
+  - instance-unversioned.yaml
+results:
+  # multiAz: true -> Audit pass
+  - isValidatingPolicy: true
+    kind: Instance
+    policy: require-rds-multi-az
+    resources:
+      - instance-pass
+    result: pass
+  # multiAz: false -> Audit fail
+  - isValidatingPolicy: true
+    kind: Instance
+    policy: require-rds-multi-az
+    resources:
+      - instance-fail
+    result: fail
+  # no policy-version label at all -> objectSelector doesn't match -> skip
+  - isValidatingPolicy: true
+    kind: Instance
+    policy: require-rds-multi-az
+    resources:
+      - instance-unversioned
+    result: skip

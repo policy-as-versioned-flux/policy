@@ -1,0 +1,37 @@
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: require-rds-multi-az
+  annotations:
+    policies.kyverno.io/title: Require RDS Multi-AZ
+    policies.kyverno.io/subject: Instance
+    policies.kyverno.io/description: >-
+      Lane-keeping (Audit), cloud plane: every Crossplane RDS Instance should
+      set spec.forProvider.multiAz. Harvested from collie's
+      rds-multi-az-support (Apache-2.0) -- see
+      ../../rationale/require-rds-multi-az/rationale.md for the "why" and its
+      NIST 800-53r5 control mapping. Same coexistence pattern as the workload
+      plane; nothing cloud-special in the versioning.
+spec:
+  # Availability/recoverability nudge, not "may this resource exist" --
+  # lane-keeping, not a gate (ADR-0003), same tier as the workload plane's
+  # require-department-label at launch.
+  validationActions:
+    - Audit
+  matchConstraints:
+    resourceRules:
+      - apiGroups: ["rds.aws.m.upbound.io"]
+        apiVersions: ["v1beta1"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["instances"]
+  matchConditions:
+    - name: version-scope
+      expression: >-
+        has(object.metadata.labels) &&
+        'mycompany.com/policy-version' in object.metadata.labels &&
+        object.metadata.labels['mycompany.com/policy-version'] == '2.2.0'
+  validations:
+    - expression: >-
+        has(object.spec.forProvider) && has(object.spec.forProvider.multiAz) &&
+        object.spec.forProvider.multiAz == true
+      message: "spec.forProvider.multiAz must be true."

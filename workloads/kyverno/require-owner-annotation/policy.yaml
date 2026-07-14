@@ -39,7 +39,7 @@ spec:
       expression: >-
         has(object.metadata.labels) &&
         'mycompany.com/policy-version' in object.metadata.labels &&
-        object.metadata.labels['mycompany.com/policy-version'] == '2.1.1'
+        object.metadata.labels['mycompany.com/policy-version'] == '2.2.0'
   validations:
     - expression: "has(object.metadata.annotations) && 'owner' in object.metadata.annotations && object.metadata.annotations['owner'] != ''"
       message: "Pods must carry a non-empty 'owner' annotation."

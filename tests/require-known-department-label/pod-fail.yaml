@@ -3,7 +3,7 @@ kind: Pod
 metadata:
   name: pod-fail
   labels:
-    mycompany.com/policy-version: "2.1.1"
+    mycompany.com/policy-version: "2.2.0"
     department: not-a-real-department
 spec:
   containers:
