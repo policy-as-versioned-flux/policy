@@ -3,7 +3,7 @@ kind: Pod
 metadata:
   name: pod-fail
   labels:
-    mycompany.com/policy-version: 0.0.0-unset
+    mycompany.com/policy-version: "1.0.0"
 spec:
   containers:
     - name: app
