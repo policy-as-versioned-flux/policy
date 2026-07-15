@@ -9,9 +9,10 @@ metadata:
       Gate (Deny) as of v2.0.0 -- promoted from the Audit lane-keeper it started
       as: every Pod must carry a `department` label so cost and ownership can be
       attributed. See ../../rationale/require-department-label/rationale.md
-      for the "why". This version's nameSuffix and policy-version selector value are
-      substituted by kustomize (see kustomization.yaml) — this base file is the
-      version-agnostic source.
+      for the "why". Version self-scoping is a matchCondition CEL expression,
+      not a kustomize substitution -- see the ponytail comment below. v2.0.2:
+      matchConditions fix only (issue 08), zero verdict impact -- content
+      otherwise identical to v2.0.0/v2.0.1.
 spec:
   # Promoted Audit -> Deny at v2.0.0 (a major bump per CONTEXT.md's own
   # example: "an Audit -> Deny promotion" can fail a previously-compliant
@@ -24,11 +25,19 @@ spec:
         apiVersions: ["v1"]
         operations: ["CREATE", "UPDATE"]
         resources: ["pods"]
-    # Version self-scoping (PRD §6.4): only workloads opted in to this exact policy
-    # version are matched. Value is substituted per-version by kustomize.
-    objectSelector:
-      matchLabels:
-        mycompany.com/policy-version: 0.0.0-unset
+  # ponytail: version self-scoping (PRD §6.4) was originally
+  # matchConstraints.objectSelector, substituted by kustomize like nameSuffix --
+  # but Kyverno flattens every installed ValidatingPolicy's objectSelector into
+  # ONE shared ValidatingWebhookConfiguration (last-reconciled wins), breaking
+  # multi-version coexistence (issue 08). matchConditions is evaluated
+  # per-policy INSIDE Kyverno, not flattened, so it's the correct mechanism --
+  # a third hand-synced literal alongside nameSuffix and the cosmetic label.
+  matchConditions:
+    - name: version-scope
+      expression: >-
+        has(object.metadata.labels) &&
+        'mycompany.com/policy-version' in object.metadata.labels &&
+        object.metadata.labels['mycompany.com/policy-version'] == '2.0.0'
   validations:
     - expression: "has(object.metadata.labels) && 'department' in object.metadata.labels"
       message: "Pods must carry a 'department' label for cost and ownership attribution."
