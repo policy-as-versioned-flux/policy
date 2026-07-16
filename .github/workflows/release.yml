@@ -87,9 +87,13 @@ jobs:
           # (semver-by-verdict-impact) a release cutter wrote by hand -- carry
           # it into the release notes, `gh release create --generate-notes`
           # alone only produces a commit-list changelog, not this narrative.
+          # gitsign appends a `-----BEGIN SIGNED MESSAGE-----` PEM block to
+          # the tag's own message (the signature itself, needed by
+          # verify-tag) -- strip it here so the release body carries the
+          # narrative only; the tag already shows Verified and remains the
+          # thing consumers actually trust.
           {
-            git tag -l --format='%(contents)' "${GITHUB_REF_NAME}"
-            echo
+            git tag -l --format='%(contents)' "${GITHUB_REF_NAME}" | sed '/^-----BEGIN SIGNED MESSAGE-----$/,$d'
             echo "---"
             echo "Verified gitsign signature (identity: ${EXPECTED_IDENTITY} via ${EXPECTED_ISSUER}). Resolved commit: ${RESOLVED_SHA}."
           } > release-notes.md
