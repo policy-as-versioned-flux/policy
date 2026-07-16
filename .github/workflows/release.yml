@@ -80,6 +80,22 @@ jobs:
           echo "OK: ${GITHUB_REF_NAME} -> ${resolved}"
           echo "RESOLVED_SHA=${resolved}" >> "$GITHUB_ENV"
 
+      - name: render every policy + generate checksums (ticket 14, real-estate epic)
+        run: |
+          set -euo pipefail
+          # Evidence, never transport: exactly what a consumer at this tag's
+          # {version, commit} pin adopts, rendered once here so an auditor
+          # doesn't need to run kustomize themselves to see it. ADR-0001's
+          # tag + resolved commit remains the only real consumption path --
+          # the release body says so explicitly, below.
+          mkdir -p release-assets
+          for dir in workloads/kyverno/*/ cloud/*/; do
+            [ -d "$dir" ] || continue
+            name=$(basename "$dir")
+            kustomize build "$dir" > "release-assets/${name}.yaml"
+          done
+          ( cd release-assets && sha256sum ./*.yaml > SHA256SUMS )
+
       - name: publish GitHub Release recording the resolved SHA
         run: |
           set -euo pipefail
@@ -96,10 +112,16 @@ jobs:
             git tag -l --format='%(contents)' "${GITHUB_REF_NAME}" | sed '/^-----BEGIN SIGNED MESSAGE-----$/,$d'
             echo "---"
             echo "Verified gitsign signature (identity: ${EXPECTED_IDENTITY} via ${EXPECTED_ISSUER}). Resolved commit: ${RESOLVED_SHA}."
+            echo
+            echo "**Evidence, not transport.** The rendered-manifests bundle and SHA256SUMS attached"
+            echo "below are audit evidence -- exactly what this tag's {version, commit} pin renders to,"
+            echo "generated in this same signature-verifying run. Consume the tag, not this: a real"
+            echo "deployment still pins {tag, commit} per ADR-0001, never downloads these assets."
           } > release-notes.md
           gh release create "${GITHUB_REF_NAME}" \
             --title "${GITHUB_REF_NAME}" \
             --generate-notes \
-            --notes-file release-notes.md
+            --notes-file release-notes.md \
+            release-assets/*.yaml release-assets/SHA256SUMS
         env:
           GH_TOKEN: ${{ github.token }}
