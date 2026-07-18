@@ -36,9 +36,13 @@ Deleting a policy's directory (`workloads/kyverno/<name>/` or `cloud/<name>/`, i
 `rationale/<name>/`, its `tests/<name>/`) in a version-bump PR, same as any other change. Nothing
 marks it deprecated first, nothing archives it -- it's gone from the tree the moment the PR
 merges and a new tag is cut, exactly like any other file deletion in git. Demonstrated in
-`demo-removal/` (below): a real add-then-remove sequence, proven with the same `kyverno test`/
-`kustomize build` checks as everything else, showing removal is a structural deletion (`git rm` +
-prune, not a status flag).
+`demo-removal/` (below): a real add-then-remove sequence, proven by directory-absence checks,
+`kyverno test` (nothing left to run against), a tree-wide grep for lingering references, and
+`git diff --stat` showing a pure deletion. **Correction (2026-07-18, wave-1 audit)**: this line
+previously also claimed a `kustomize build` check runs as part of that proof -- it doesn't;
+`demo-removal/run.sh` only mentions `kustomize build` failing on the missing path in a comment,
+never actually invokes it. The substantive claim (removal is a structural git deletion) still
+holds on the checks the script genuinely runs.
 
 ## Demonstrated
 
