@@ -30,6 +30,17 @@ for dir in workloads/kyverno/*/ cloud/*/; do
   grep -q "== '$label'" <<<"$match_expr" || { echo "FAIL: matchConditions expression doesn't reference '$label' -- hand-sync drifted:"; echo "$match_expr"; exit 1; }
   echo "OK: name=$got_name, policy-version label=$label, matchConditions agrees"
   versions+=("$label")
+
+  # wave-4 audit (2026-07-18): the description annotation's rationale.md cross-reference had a
+  # broken relative path in 3 of 5 policies (workloads/kyverno/* is one directory deeper than
+  # cloud/*, and the copy-pasted "../../" only ever worked for the shallower one) -- undetected by
+  # 9+ prior audit waves because nothing actually resolved the path. Resolve it for real now.
+  desc=$(yq '.metadata.annotations."policies.kyverno.io/description"' "$dir/policy.yaml")
+  rel=$(grep -oE '\.\./[a-zA-Z0-9./_-]*rationale\.md' <<<"$desc" || true)
+  [ -n "$rel" ] || { echo "FAIL: $name's description annotation has no rationale.md cross-reference"; exit 1; }
+  target=$(cd "$dir" && realpath -q "$rel" 2>/dev/null || true)
+  [ -n "$target" ] && [ -f "$target" ] || { echo "FAIL: $name's rationale.md cross-reference ('$rel') doesn't resolve to a real file"; exit 1; }
+  echo "OK: rationale.md cross-reference resolves ($rel)"
 done
 
 echo "== every policy in this release carries the same version =="
